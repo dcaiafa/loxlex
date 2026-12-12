@@ -49,6 +49,16 @@ func (e UnexpectedCharacterError) Error() string {
 	return fmt.Sprintf("unexpected character %q", e.Char)
 }
 
+// UnexpectedEOFError is the error returned in Token when the input ends in the
+// middle of a token, such as a string literal that is never closed. The
+// token's position is where the incomplete token starts.
+type UnexpectedEOFError struct{}
+
+// Error implements the 'error' interface.
+func (e UnexpectedEOFError) Error() string {
+	return "unexpected end of input"
+}
+
 // Token is the type of tokens produced by Lexer.
 type Token struct {
 	Type int
@@ -156,8 +166,11 @@ func (l *Lexer) ReadToken() (Token, int) {
 			return t, t.Type
 
 		default: // Error
-			err := UnexpectedCharacterError{
+			var err error = UnexpectedCharacterError{
 				Char: l.char,
+			}
+			if l.char == -1 {
+				err = UnexpectedEOFError{}
 			}
 
 			t := Token{
